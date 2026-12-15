@@ -19,7 +19,7 @@ Prometheus container ----> Grafana container
 
 - `pom.xml` contains `spring-boot-starter-actuator` and `micrometer-registry-prometheus`.
 - `application.properties` exposes only `health` and `prometheus` actuator endpoints.
-- `monitoring/prometheus.yml` scrapes `host.docker.internal:8081/actuator/prometheus` every five seconds.
+- `monitoring/prometheus.yml` scrapes `host.docker.internal:8082/actuator/prometheus` every five seconds.
 - `docker-compose.yml` runs Prometheus on port `9090` and Grafana on port `3000`.
 - The Prometheus data source in Grafana uses `http://prometheus:9090`, the Docker service name.
 
@@ -39,14 +39,13 @@ The lab also suggested a p95 latency panel using `http_server_requests_seconds_b
 
 - `GET /actuator/health` returned HTTP 200 with database and disk status `UP`.
 - `GET /actuator/prometheus` returned HTTP 200 with JVM and HTTP metrics.
-- Prometheus target `host.docker.internal:8081` was `UP`.
+- Prometheus target `host.docker.internal:8082` was `UP`.
 - Grafana dashboard `AutoLoc — Application Monitoring` contains five panels.
 - Repeated requests to `/api/public/ping` and authenticated `/api/hello` generated visible request-rate and JVM metric changes.
-- The default Grafana admin password was changed during verification.
 
 ## Issues resolved
 
-1. **Port 8080 was already occupied.** A Jenkins process was listening on port 8080, so Spring Boot was configured to use port `8081` and Prometheus was pointed at `host.docker.internal:8081`. This avoided stopping an unrelated system service.
+1. **Ports 8080 and 8081 were already occupied.** Jenkins processes were listening on ports 8080 and 8081, so Spring Boot was configured to use port `8082` and Prometheus was pointed at `host.docker.internal:8082`. This avoided stopping unrelated system services.
 2. **Docker Desktop was installed but not running.** `docker desktop start` was used to start the Docker Desktop engine before running `docker compose up -d`.
 3. **Linux container-to-host DNS.** `extra_hosts: host.docker.internal:host-gateway` was added so Prometheus can reach the Spring Boot application running on the host.
 4. **Missing histogram buckets for p95.** The response-time panel was changed to average latency because the exposed metric did not include `_bucket` series.
