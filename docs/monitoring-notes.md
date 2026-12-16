@@ -30,10 +30,10 @@ Prometheus container ----> Grafana container
 | JVM memory used | `sum by (area) (jvm_memory_used_bytes)` | Memory used by JVM heap and non-heap areas. |
 | CPU usage | `process_cpu_usage` | CPU usage of the Spring Boot process. |
 | HTTP request rate | `sum(rate(http_server_requests_seconds_count[1m]))` | HTTP requests per second observed by Spring Boot. |
-| HTTP average response time | `sum(rate(http_server_requests_seconds_sum[1m])) / sum(rate(http_server_requests_seconds_count[1m]))` | Mean request duration over the last minute. |
+| HTTP response time p95 | `histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m])))` | 95th percentile latency over the last five minutes. |
 | Live threads | `jvm_threads_live_threads` | Number of live JVM threads. |
 
-The lab also suggested a p95 latency panel using `http_server_requests_seconds_bucket`. The current Spring Boot metrics expose `http_server_requests_seconds` as a summary with `_sum`, `_count` and `_max`, but no Prometheus histogram buckets, so the dashboard uses average response time instead of p95.
+HTTP histogram buckets are enabled with `management.metrics.distribution.percentiles-histogram.http.server.requests=true` so Prometheus receives `http_server_requests_seconds_bucket` series for the p95 panel.
 
 ## Verification
 
@@ -48,4 +48,4 @@ The lab also suggested a p95 latency panel using `http_server_requests_seconds_b
 1. **Ports 8080 and 8081 were already occupied.** Jenkins processes were listening on ports 8080 and 8081, so Spring Boot was configured to use port `8082` and Prometheus was pointed at `host.docker.internal:8082`. This avoided stopping unrelated system services.
 2. **Docker Desktop was installed but not running.** `docker desktop start` was used to start the Docker Desktop engine before running `docker compose up -d`.
 3. **Linux container-to-host DNS.** `extra_hosts: host.docker.internal:host-gateway` was added so Prometheus can reach the Spring Boot application running on the host.
-4. **Missing histogram buckets for p95.** The response-time panel was changed to average latency because the exposed metric did not include `_bucket` series.
+4. **HTTP histogram buckets were not enabled by default.** `management.metrics.distribution.percentiles-histogram.http.server.requests=true` was added so the dashboard can compute the required p95 response-time panel.
